@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>revaldostore</title>
+<meta name="claude:search" content="revaldostore adalah prototipe aplikasi toko alat olahraga bergaya Android. Pengguna memilih produk, mengisi keranjang, checkout, membayar lewat kode QR simulasi, dan melihat riwayat pesanan.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#14213d;--mute:#5b6780;--line:#dbe2ee;--blue:#1740a8;--onblue:#fff;--volt:#ffd23f;box-sizing:border-box;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1526;--card:#18223a;--ink:#eef2fb;--mute:#a7b2ca;--line:#2b3856;--blue:#3b66d6;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1526;--card:#18223a;--ink:#eef2fb;--mute:#a7b2ca;--line:#2b3856;--blue:#3b66d6;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
+.app{max-width:430px;margin:auto;padding-bottom:90px}
+header{background:var(--blue);color:var(--onblue);padding:18px 16px;border-bottom:6px solid var(--volt)}
+h1,h2{font-family:'Barlow Condensed',Impact,sans-serif;margin:0}h1{font-size:34px}h2{font-size:24px;margin-bottom:10px}
+main{padding:16px}
+input,select,textarea{width:100%;padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+button{font:600 15px Barlow,system-ui,sans-serif;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--blue);color:var(--onblue)}
+button:focus-visible{outline:3px solid var(--volt)}
+.wide{width:100%;padding:14px;margin-top:8px}
+.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+.chips .on{background:var(--volt);color:#14213d;border-color:var(--volt)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.grid .box{margin:0;display:flex;flex-direction:column;gap:6px}
+.pic{font-size:54px;text-align:center}
+small{color:var(--mute)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{background:none;color:var(--mute);border-radius:0;padding:12px 2px}
+nav .on{color:var(--ink);box-shadow:inset 0 3px var(--volt)}
+#qr{background:#fff;padding:16px;width:232px;min-height:232px;margin:12px auto;border-radius:12px;color:#14213d}
+.center{text-align:center}
+#msg{color:var(--ink);background:var(--volt);color:#14213d;border-radius:8px;padding:8px;display:none;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>revaldostore</h1><div>Perlengkapan olahraga untuk latihan dan tanding</div></header>
+<main id="view"></main>
+</div>
+<nav id="nav"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const P=[
+['Bola Sepak Size 5','Sepak bola',185000,'⚽','Bahan PU, jahitan mesin, cocok untuk lapangan rumput.'],
+['Bola Basket Size 7','Basket',220000,'🏀','Karet bertekstur, grip kuat untuk indoor dan outdoor.'],
+['Raket Badminton','Badminton',275000,'🏸','Rangka karbon ringan, sudah terpasang senar.'],
+['Shuttlecock isi 12','Badminton',95000,'🪶','Bulu angsa, laju stabil untuk latihan.'],
+['Sepatu Lari','Fitness',420000,'👟','Sol empuk dan bagian atas berpori. Ukuran 39–44.'],
+['Dumbbell 5 kg','Fitness',160000,'🏋️','Satu buah, lapisan karet antiselip.'],
+['Sarung Tangan Kiper','Sepak bola',135000,'🧤','Lateks 3 mm dengan pelindung jari.'],
+['Jersey Training','Sepak bola',110000,'👕','Kain cepat kering. Ukuran S–XXL.']];
+const S=load('rs-prod',{});P.forEach((p,i)=>{p[5]=10;if(S[i]){p[2]=S[i][0];p[5]=S[i][1]}});
+let admin=false;
+function saveProd(){try{localStorage.setItem('rs-prod',JSON.stringify(P.map(p=>[p[2],p[5]])))}catch(e){}}
+function edit(i,k,v){P[i][k]=Math.max(0,parseInt(v)||0);saveProd()}
+function ship(n){orders[n].status='Dikirim';save();render()}
+function login(){if($('us').value==='admin'&&$('pw').value==='admin123'){admin=true;go('admin')}else $('err').textContent='Username atau kata sandi salah.'}
+const $=id=>document.getElementById(id),view=$('view');
+const rp=n=>'Rp'+n.toLocaleString('id-ID');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function save(){try{localStorage.setItem('rs-cart',JSON.stringify(cart));localStorage.setItem('rs-orders',JSON.stringify(orders))}catch(e){}}
+let cart=load('rs-cart',{}),orders=load('rs-orders',[]),page='home',cat='Semua',q='',pending=null;
+const items=()=>Object.keys(cart).map(i=>({i:+i,n:P[i][0],h:P[i][2],j:cart[i]}));
+const sub=()=>items().reduce((a,x)=>a+x.h*x.j,0);
+function go(p){page=p;render();scrollTo(0,0)}
+function add(i,d){if(d>0&&(cart[i]||0)>=P[i][5])return;cart[i]=(cart[i]||0)+d;if(cart[i]<1)delete cart[i];save();render()}
+function list(){
+ const r=P.map((p,i)=>[p,i]).filter(([p])=>(cat==='Semua'||p[1]===cat)&&p[0].toLowerCase().includes(q.toLowerCase()));
+ $('list').innerHTML=r.map(([p,i])=>`<div class="box"><div class="pic">${p[3]}</div><b>${p[0]}</b><span>${rp(p[2])}</span><small>Stok ${p[5]}</small><button class="alt" onclick="detail(${i})">Lihat detail</button><button onclick="add(${i},1)">Tambah${cart[i]?' ('+cart[i]+')':''}</button></div>`).join('')||'<p>Produk tidak ditemukan. Coba kata lain.</p>';
+}
+function detail(i){const p=P[i];page='detail';
+ view.innerHTML=`<div class="box"><div class="pic">${p[3]}</div><h2>${p[0]}</h2><small>${p[1]}</small><p>${p[4]}</p><h2>${rp(p[2])}</h2><button class="wide" onclick="add(${i},1);go('cart')">Masukkan ke keranjang</button><button class="wide alt" onclick="go('home')">Kembali</button></div>`;scrollTo(0,0)}
+function render(){
+ if(page==='home'){
+  view.innerHTML=`<input aria-label="Cari produk" placeholder="Cari bola, raket, sepatu…" value="${esc(q)}" oninput="q=this.value;list()"><div class="chips">${['Semua','Sepak bola','Basket','Badminton','Fitness'].map(c=>`<button class="alt ${c===cat?'on':''}" onclick="cat='${c}';render()">${c}</button>`).join('')}</div><div class="grid" id="list"></div>`;list();
+ }else if(page==='cart'){
+  view.innerHTML='<h2>Keranjang</h2>'+(items().length?items().map(x=>`<div class="box row"><div><b>${x.n}</b><br><small>${rp(x.h)}</small></div><div class="row"><button class="alt" aria-label="Kurangi" onclick="add(${x.i},-1)">−</button>${x.j}<button class="alt" aria-label="Tambah" onclick="add(${x.i},1)">+</button></div></div>`).join('')+`<div class="row"><b>Subtotal</b><b>${rp(sub())}</b></div><button class="wide" onclick="go('checkout')">Lanjut ke checkout</button>`:`<p>Keranjang masih kosong.</p><button onclick="go('home')">Pilih produk</button>`);
+ }else if(page==='checkout'){
+  view.innerHTML=`<h2>Data pengiriman</h2><input id="nm" placeholder="Nama penerima"><input id="hp" inputmode="tel" placeholder="Nomor HP"><textarea id="al" rows="3" placeholder="Alamat lengkap"></textarea><select id="ship" onchange="tot()"><option value="10000">Reguler (Rp10.000)</option><option value="25000">Ekspres (Rp25.000)</option><option value="0">Ambil di toko (gratis)</option></select><div class="row"><b>Total bayar</b><b id="tt"></b></div><button class="wide" onclick="pay()">Bayar dengan QR</button><div id="msg" role="alert"></div>`;tot();
+ }else if(page==='pay'){
+  view.innerHTML=`<div class="center"><h2>Scan untuk membayar</h2><div>${pending.id}</div><div id="qr"></div><h2>${rp(pending.total)}</h2><p><small>QR simulasi untuk tugas kuliah. Tidak memindahkan uang.</small></p><button class="wide" onclick="paid()">Simulasikan pembayaran berhasil</button><button class="wide alt" onclick="go('checkout')">Batalkan</button></div>`;
+  const t=`REVALDOSTORE | SIMULASI | ${pending.id} | ${rp(pending.total)}`;
+  if(window.QRCode)new QRCode($('qr'),{text:t,width:200,height:200});else $('qr').textContent='QR gagal dimuat. Periksa koneksi internet.';
+ }else if(page==='orders'){
+  view.innerHTML='<h2>Pesanan saya</h2>'+(orders.map(o=>`<div class="box"><div class="row"><b>${esc(o.id)}</b><b>Lunas, ${o.status||'Diproses'}</b></div><small>${esc(o.date)}</small><p>${o.items.map(x=>esc(x.n)+' × '+x.j).join('<br>')}</p><div>Penerima: ${esc(o.nm)}, ${esc(o.al)}</div><b>Total ${rp(o.total)}</b>${admin&&o.status!=='Dikirim'?`<button class="wide" onclick="ship(${orders.indexOf(o)})">Tandai dikirim</button>`:''}</div>`).join('')||'<p>Belum ada pesanan. Selesaikan pembayaran pertama Anda.</p>');
+ }else if(page==='admin'){
+  view.innerHTML='<h2>Kelola produk</h2>'+P.map((p,i)=>`<div class="box"><b>${p[0]}</b><div class="row"><label>Harga<input type="number" value="${p[2]}" onchange="edit(${i},2,this.value)"></label><label>Stok<input type="number" value="${p[5]}" onchange="edit(${i},5,this.value)"></label></div></div>`).join('');
+ }else if(page==='about'){
+  view.innerHTML=(admin?'<div class="box"><p>Masuk sebagai Admin.</p><button onclick="admin=false;go(\'home\')">Keluar</button></div>':'<div class="box"><h2>Masuk admin</h2><input id="us" placeholder="Username"><input id="pw" type="password" placeholder="Kata sandi"><button onclick="login()">Masuk</button><p id="err" role="alert"></p><small>Demo: admin / admin123</small></div>')+'<h2>Tentang aplikasi</h2><div class="box"><p>revaldostore adalah prototipe aplikasi penjualan alat olahraga.</p><p>Fitur: katalog, pencarian, kategori, detail produk, keranjang, checkout, pembayaran QR simulasi, dan riwayat pesanan.</p><p>Teknologi: HTML, CSS, JavaScript, qrcode.js. Data disimpan di browser.</p></div>';
+ }
+ const n=Object.values(cart).reduce((a,b)=>a+b,0);
+ $('nav').style.gridTemplateColumns=`repeat(${admin?3:4},1fr)`;
+ $('nav').innerHTML=(admin?[['admin','Produk'],['orders','Pesanan masuk'],['about','Akun']]:[['home','Beranda'],['cart','Keranjang'+(n?' ('+n+')':'')],['orders','Pesanan'],['about','Akun']]).map(([p,l])=>`<button class="${p===page?'on':''}" onclick="go('${p}')">${l}</button>`).join('');
+}
+function tot(){$('tt').textContent=rp(sub()+ +$('ship').value)}
+function pay(){
+ const nm=$('nm').value.trim(),hp=$('hp').value.trim(),al=$('al').value.trim();
+ if(items().some(x=>x.j>P[x.i][5])){$('msg').style.display='block';$('msg').textContent='Stok tidak cukup. Kurangi jumlah di keranjang.';return}
+ if(!nm||!al||!/^\+?\d{9,15}$/.test(hp)||!items().length){$('msg').style.display='block';$('msg').textContent='Isi nama, alamat, dan nomor HP (9–15 angka).';return}
+ pending={id:'RS-'+Date.now().toString().slice(-8),nm,al,total:sub()+ +$('ship').value,items:items()};go('pay');
+}
+function paid(){pending.date=new Date().toLocaleString('id-ID');orders.unshift(pending);pending.items.forEach(x=>P[x.i][5]-=x.j);saveProd();cart={};pending=null;save();go('orders')}
+render();
+</script>
+</body>
+</html>

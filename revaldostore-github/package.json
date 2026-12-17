@@ -1,0 +1,11 @@
+{
+  "name": "revaldostore",
+  "version": "1.0.0",
+  "description": "revaldostore - aplikasi toko alat olahraga (Pemrograman Mobile)",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/cli": "8.7.1",
+    "@capacitor/core": "8.7.1"
+  }
+}
